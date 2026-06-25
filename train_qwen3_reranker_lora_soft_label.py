@@ -1,4 +1,65 @@
 #!/usr/bin/env python3
+
+"""
+
+AUC 是二分类排序指标，完整叫 ROC-AUC。它不看固定阈值下对不对，而是看模型给正样本的分数是否整体高于负样本。直观理解：随机抽一个正样本和一个负样本，模型把正样本打分排在负样本前面的概率。AUC=1 完美，AUC=0.5 接近随机，低于 0.5 通常说明排序方向反了。
+
+  你这个脚本里现在有两类 eval 指标。
+
+  分类指标
+  accuracy：先把真实 relevance_score > 0.5 当 yes，否则 no；再把模型预测分数 predicted_score > 0.5 当 yes，否则 no。两者相同就算对。
+
+  precision：模型预测 yes 的样本里，有多少真实也是 yes。适合看“模型说满足条件时准不准”。
+
+  recall：真实 yes 的样本里，有多少被模型预测成 yes。适合看“满足条件的商品有没有被漏掉”。
+
+  f1：precision 和 recall 的调和平均，二者都高才高。
+
+  auc：不固定 0.5 阈值，只看模型分数对 yes/no 的排序能力。即使 acc 一般，只要正样本分数普遍高于负样本，AUC 也可能较高。
+
+  分数误差指标
+  这些直接比较模型预测分数 predicted_score 和真实软标签 relevance_score/label：
+
+  error = predicted_score - target_score
+
+  MAE：平均绝对误差。
+
+  mae = mean(abs(error))
+
+  意义：模型平均偏离真实分数多少。比如 MAE=0.08，大致表示预测分数平均差 0.08。越小越好，最直观。
+
+  MSE：平均平方误差。
+
+  mse = mean(error ** 2)
+
+  意义：会更重罚大错。比如把 1.0 预测成 0.1，惩罚比 MAE 更明显。越小越好。
+
+  RMSE：MSE 开平方。
+
+  rmse = sqrt(mse)
+
+  意义：和分数本身同量纲，比 MSE 更好读，同时仍然比 MAE 更重视大错。越小越好。
+
+  Score Bias / bias：平均有符号误差。
+
+  bias = mean(predicted_score - target_score)
+
+  意义：看模型整体偏高还是偏低。bias > 0 表示模型整体打分偏高，bias < 0 表示整体打分偏低，接近 0 表示没有明显系统性偏移。注意 bias 接近 0 不代表模型好，因为正负误差可能互相抵消。
+
+  Max Abs Error：最大绝对误差。
+
+  max_abs_error = max(abs(error))
+
+  意义：看最坏样本错得有多离谱。越小越好，但容易受异常样本影响。
+
+  Pearson：预测分数和真实分数的线性相关系数。
+
+  pearson = corr(predicted_score, target_score)
+
+  意义：看模型分数变化趋势是否跟真实分数一致。接近 1 表示高度正相关，接近 0 表示没什么线性关系，负数表示方向反了。它不直接衡量绝对误差，比如所有预测都比真实高 0.2，Pearson 仍可能很高。
+
+"""
+
 """LoRA fine-tuning for a local Qwen3 reranker on soft-label pointwise JSONL data."""
 
 from __future__ import annotations
